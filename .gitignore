@@ -1,0 +1,44 @@
+# Thông tin bảo mật - KHÔNG push lên GitHub
+serviceAccountKey.json
+*.env
+.env*
+
+# Model weights (file lớn)
+*.pt
+*.onnx
+*.engine
+
+# Dataset (file lớn)
+face detection.v4i.yolo11/
+face-detection-3/
+
+# Kết quả training
+runs/
+
+# Ảnh khuôn mặt cá nhân
+known_faces/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Môi trường ảo
+venv/
+env/
+.venv/
+
+# File tạm
+_tmp_*.docx
+*.tmp
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp

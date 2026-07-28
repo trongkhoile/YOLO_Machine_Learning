@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ Thống Điểm Danh</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#4f46e5;--primary-dark:#3730a3;--primary-light:#e0e7ff;
+  --success:#10b981;--danger:#ef4444;--warning:#f59e0b;--info:#3b82f6;
+  --g50:#f9fafb;--g100:#f3f4f6;--g200:#e5e7eb;--g300:#d1d5db;
+  --g400:#9ca3af;--g500:#6b7280;--g600:#4b5563;--g700:#374151;
+  --g800:#1f2937;--g900:#111827;--sw:240px
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--g100);color:var(--g800);display:flex;min-height:100vh}
+
+/* OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(255,255,255,.97);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.spinner{width:44px;height:44px;border:4px solid var(--primary-light);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SIDEBAR */
+.sidebar{width:var(--sw);background:linear-gradient(160deg,#1e1b4b,#4338ca);min-height:100vh;position:fixed;left:0;top:0;z-index:100;display:flex;flex-direction:column}
+.sb-logo{padding:22px 18px;border-bottom:1px solid rgba(255,255,255,.12)}
+.sb-logo h1{color:#fff;font-size:17px;font-weight:700}
+.sb-logo p{color:rgba(255,255,255,.5);font-size:11px;margin-top:3px}
+.sb-nav{flex:1;padding:14px 10px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:9px;color:rgba(255,255,255,.65);cursor:pointer;transition:.2s;margin-bottom:3px;font-size:13.5px;font-weight:500;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.18);color:#fff}
+.nav-item .ni{font-size:18px;width:22px;text-align:center}
+.sb-footer{padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:rgba(255,255,255,.35);display:flex;align-items:center;gap:6px}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:#6b7280;transition:.3s}
+.conn-dot.on{background:#10b981}
+
+/* MAIN */
+.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh}
+.header{height:64px;background:#fff;border-bottom:1px solid var(--g200);display:flex;align-items:center;justify-content:space-between;padding:0 26px;position:sticky;top:0;z-index:50;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.header h2{font-size:18px;font-weight:600}
+.hdr-right{font-size:13px;color:var(--g500)}
+
+/* PAGES */
+.page{display:none;padding:22px}
+.page.active{display:block}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;border:none;font-size:13.5px;font-weight:500;cursor:pointer;transition:.18s;line-height:1.4}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover:not(:disabled){background:var(--primary-dark)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-secondary{background:var(--g100);color:var(--g700);border:1px solid var(--g200)}.btn-secondary:hover:not(:disabled){background:var(--g200)}
+.btn-sm{padding:6px 12px;font-size:12.5px}
+
+/* CARD */
+.card{background:#fff;border-radius:12px;border:1px solid var(--g200);overflow:hidden;margin-bottom:18px}
+.card-header{padding:15px 20px;border-bottom:1px solid var(--g100);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.card-header h3{font-size:14.5px;font-weight:600}
+.card-body{padding:20px}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:12px;padding:16px 18px;border:1px solid var(--g200);display:flex;align-items:center;gap:13px}
+.stat-icon{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+.si-blue{background:#eff6ff}.si-green{background:#ecfdf5}.si-red{background:#fef2f2}.si-orange{background:#fffbeb}.si-purple{background:#f5f3ff}
+.stat-info h3{font-size:24px;font-weight:700;color:var(--g900)}
+.stat-info p{font-size:11.5px;color:var(--g500);margin-top:1px}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--g50);padding:10px 13px;text-align:left;font-weight:600;color:var(--g600);font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--g200)}
+tbody td{padding:11px 13px;border-bottom:1px solid var(--g100);color:var(--g700)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--g50)}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.b-success{background:#dcfce7;color:#166534}.b-danger{background:#fee2e2;color:#991b1b}
+.b-warning{background:#fef3c7;color:#92400e}.b-info{background:#dbeafe;color:#1e40af}
+.b-gray{background:var(--g100);color:var(--g600)}.b-purple{background:#ede9fe;color:#5b21b6}
+
+/* FORM */
+.form-group{margin-bottom:13px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--g700);margin-bottom:5px}
+.form-control{width:100%;padding:9px 12px;border:1.5px solid var(--g300);border-radius:7px;font-size:13.5px;color:var(--g800);background:#fff;transition:.18s;outline:none;font-family:inherit}
+.form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+textarea.form-control{resize:vertical}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;margin:16px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--g200);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:15px;font-weight:600}
+.modal-close{background:none;border:none;cursor:pointer;font-size:18px;color:var(--g400);width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{color:var(--g700);background:var(--g100)}
+.modal-body{padding:20px}
+.modal-footer{padding:13px 20px;border-top:1px solid var(--g200);display:flex;justify-content:flex-end;gap:8px}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.filter-group{display:flex;flex-direction:column;gap:4px}
+.filter-group label{font-size:11px;color:var(--g500);font-weight:500}
+.search-wrap{position:relative}
+.search-wrap .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--g400);pointer-events:none;font-size:13px}
+.search-wrap input{padding-left:32px}
+
+/* ATTENDANCE ROWS */
+.att-grid{display:flex;flex-direction:column;gap:5px}
+.att-row{display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--g50);border-radius:8px;border:1.5px solid var(--g200);transition:.15s}
+.att-row:hover{border-color:var(--primary-light)}
+.sname{flex:1;font-weight:500;font-size:13.5px}
+.scode{font-size:11px;color:var(--g400)}
+.sbns{display:flex;gap:3px}
+.sbtn{width:36px;height:32px;border:2px solid transparent;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:.15s;background:#fff}
+.sbtn.P{border-color:var(--success);color:var(--success)}.sbtn.P.sel{background:var(--success);color:#fff}
+.sbtn.A{border-color:var(--danger);color:var(--danger)}.sbtn.A.sel{background:var(--danger);color:#fff}
+.sbtn.L{border-color:var(--warning);color:var(--warning)}.sbtn.L.sel{background:var(--warning);color:#fff}
+.sbtn.E{border-color:var(--info);color:var(--info)}.sbtn.E.sel{background:var(--info);color:#fff}
+.note-inp{width:120px;padding:5px 9px;border:1.5px solid var(--g200);border-radius:6px;font-size:12px;outline:none;font-family:inherit}
+.note-inp:focus{border-color:var(--primary)}
+
+/* PROGRESS */
+.prog{height:6px;background:var(--g200);border-radius:4px;overflow:hidden;min-width:55px}
+.prog-fill{height:100%;border-radius:4px}
+.pf-g{background:var(--success)}.pf-o{background:var(--warning)}.pf-r{background:var(--danger)}
+
+/* AVATAR */
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0;color:#fff}
+
+/* ACTION */
+.act{display:flex;gap:4px}
+.ibtn{width:27px;height:27px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:none;cursor:pointer;font-size:12px;transition:.15s}
+.ibtn-e{background:#eff6ff;color:var(--info)}.ibtn-e:hover{background:var(--info);color:#fff}
+.ibtn-d{background:#fff1f2;color:var(--danger)}.ibtn-d:hover{background:var(--danger);color:#fff}
+
+/* SUM BAR */
+.sum-bar{display:flex;gap:16px;padding:11px 16px;background:var(--g50);border-top:1px solid var(--g200);flex-wrap:wrap;align-items:center}
+.sum-item{display:flex;align-items:center;gap:5px;font-size:12px}
+.sum-dot{width:8px;height:8px;border-radius:50%}
+
+/* LEGEND */
+.leg{display:flex;gap:8px;padding:9px 13px;background:#f0f0ff;border-radius:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--primary-dark)}
+.leg-k{font-weight:700;padding:1px 6px;border-radius:4px;font-size:11.5px}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;color:#fff;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.18);animation:slideIn .28s ease;max-width:280px}
+.toast-s{background:var(--success)}.toast-e{background:var(--danger)}.toast-w{background:var(--warning)}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:none;opacity:1}}
+
+/* CHART */
+.chart-wrap{display:flex;align-items:flex-end;gap:5px;height:100px}
+.c-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%}
+.c-bars{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;flex:1;width:100%}
+.c-bar{width:100%;border-radius:3px 3px 0 0;min-height:2px}
+.c-lbl{font-size:10px;color:var(--g500)}
+.c-val{font-size:10px;font-weight:600;color:var(--g700)}
+
+/* EMPTY */
+.empty{text-align:center;padding:44px 20px;color:var(--g400)}
+.empty .ei{font-size:38px;margin-bottom:10px}
+.empty h3{font-size:14.5px;color:var(--g500);margin-bottom:5px}
+.empty p{font-size:12.5px}
+
+/* RECENT */
+.rc-list{display:flex;flex-direction:column}
+.rc-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--g100)}
+.rc-item:last-child{border-bottom:none}
+
+/* DASHBOARD GRID */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0}
+  .dash-grid,.g2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="overlay" id="fb-overlay">
+  <div class="spinner"></div>
+  <p style="color:var(--primary);font-weight:600">Đang kết nối Firebase...</p>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <h1>📋 Điểm Danh</h1>
+    <p>Hệ thống quản lý điểm danh</p>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-item active" onclick="nav('dashboard')"><span class="ni">🏠</span>Trang chủ</div>
+    <div class="nav-item" onclick="nav('students')"><span class="ni">👥</span>Học sinh</div>
+    <div class="nav-item" onclick="nav('attendance')"><span class="ni">✅</span>Điểm danh</div>
+    <div class="nav-item" onclick="nav('reports')"><span class="ni">📊</span>Thống kê</div>
+  </nav>
+  <div class="sb-footer">
+    <div class="conn-dot" id="conn-dot"></div>
+    <span id="conn-txt">Đang kết nối...</span>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <header class="header">
+    <h2 id="page-title">Trang chủ</h2>
+    <div class="hdr-right" id="hdr-date"></div>
+  </header>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon si-blue">👥</div><div class="stat-info"><h3 id="s-total">—</h3><p>Tổng học sinh</p></div></div>
+      <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-info"><h3 id="s-present">—</h3><p>Có mặt hôm nay</p></div></div>
+      <div class="stat-card"><div class="stat-icon si-red">❌</div><div class="stat-info"><h3 id="s-absent">—</h3><p>Vắng mặt hôm nay</p></div></div>
+      <div class="stat-card"><div class="stat-icon si-orange">📈</div><div class="stat-info"><h3 id="s-rate">—</h3><p>Tỷ lệ hôm nay</p></div></div>
+    </div>
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-header"><h3>Điểm danh gần đây</h3><button class="btn btn-sm btn-secondary" onclick="nav('attendance')">Xem tất cả</button></div>
+        <div class="card-body" style="padding:16px"><div id="dash-recent"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Thống kê 7 ngày qua</h3></div>
+        <div class="card-body" style="padding:16px">
+          <div class="chart-wrap" id="dash-chart"></div>
+          <div style="display:flex;gap:14px;margin-top:10px;font-size:12px">
+            <div class="sum-item"><div class="sum-dot" style="background:var(--success)"></div>Có mặt</div>
+            <div class="sum-item"><div class="sum-dot" style="background:var(--warning)"></div>Trễ</div>
+            <div class="sum-item"><div class="sum-dot" style="background:var(--danger)"></div>Vắng</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STUDENTS ===== -->
+  <div class="page" id="page-students">
+    <div class="card">
+      <div class="card-header">
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <span class="si">🔍</span>
+            <input type="text" class="form-control" id="stu-search" placeholder="Tìm học sinh..." oninput="renderStudents()" style="width:210px;padding-left:32px">
+          </div>
+          <select class="form-control" id="stu-cls-filter" onchange="renderStudents()" style="width:150px">
+            <option value="">Tất cả lớp</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="syncKnownFaces()" title="Đọc tên thư mục con trong known_faces và import vào danh sách">📁 Đồng bộ known_faces</button>
+          <button class="btn btn-primary" onclick="openStuModal()">+ Thêm học sinh</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Họ và tên</th><th>Lớp</th><th>Email</th><th>SĐT</th><th>Tỷ lệ đi học</th><th>Thao tác</th></tr></thead>
+          <tbody id="stu-tbody"></tbody>
+        </table>
+        <div id="stu-empty" class="empty" style="display:none"><div class="ei">👥</div><h3>Chưa có học sinh</h3><p>Nhấn "+ Thêm học sinh" để bắt đầu</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ATTENDANCE ===== -->
+  <div class="page" id="page-attendance">
+    <!-- Bộ lọc -->
+    <div class="card">
+      <div class="card-body" style="padding:13px 18px">
+        <div class="filter-bar">
+          <div class="filter-group"><label>Ngày điểm danh</label><input type="date" class="form-control" id="att-date" style="width:165px" onchange="loadAttForm()"></div>
+          <div class="filter-group"><label>Lọc theo lớp</label>
+            <select class="form-control" id="att-cls-filter" style="width:160px" onchange="loadAttForm()">
+              <option value="">Tất cả học sinh</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:6px;align-self:flex-end">
+            <button class="btn btn-sm btn-secondary" onclick="markAll('P')">✅ Có mặt hết</button>
+            <button class="btn btn-sm btn-secondary" onclick="markAll('A')">❌ Vắng hết</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form điểm danh -->
+    <div class="card" id="att-card" style="display:none">
+      <div class="card-header">
+        <h3 id="att-title">Danh sách điểm danh</h3>
+        <div style="display:flex;gap:7px">
+          <button class="btn btn-sm btn-secondary" onclick="exportAtt()">📥 Xuất CSV</button>
+          <button class="btn btn-sm btn-primary" id="btn-save-att" onclick="saveAtt()">💾 Lưu</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:14px">
+        <div class="leg">
+          <span>Chú thích:</span>
+          <span><span class="leg-k" style="background:#dcfce7;color:#166534">P</span> Có mặt</span>
+          <span><span class="leg-k" style="background:#fee2e2;color:#991b1b">A</span> Vắng</span>
+          <span><span class="leg-k" style="background:#fef3c7;color:#92400e">L</span> Đi trễ</span>
+          <span><span class="leg-k" style="background:#dbeafe;color:#1e40af">E</span> Có phép</span>
+        </div>
+        <div class="att-grid" id="att-form"></div>
+      </div>
+      <div class="sum-bar" id="att-sum"></div>
+    </div>
+
+    <!-- Placeholder -->
+    <div class="card" id="att-ph">
+      <div class="empty"><div class="ei">📋</div><h3>Chọn ngày để bắt đầu điểm danh</h3></div>
+    </div>
+
+    <!-- Lịch sử -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Lịch sử điểm danh</h3>
+        <select class="form-control" id="hist-cls-filter" style="width:160px" onchange="renderHist()">
+          <option value="">Tất cả lớp</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Ngày</th><th>Tổng HS</th><th>Có mặt</th><th>Vắng</th><th>Trễ</th><th>Có phép</th><th>Tỷ lệ</th><th>Thao tác</th></tr></thead>
+          <tbody id="hist-tbody"></tbody>
+        </table>
+        <div id="hist-empty" class="empty" style="display:none"><div class="ei">📅</div><h3>Chưa có lịch sử điểm danh</h3></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== REPORTS ===== -->
+  <div class="page" id="page-reports">
+    <div class="card">
+      <div class="card-body" style="padding:13px 18px">
+        <div class="filter-bar">
+          <div class="filter-group"><label>Từ ngày</label><input type="date" class="form-control" id="rpt-from" style="width:150px" onchange="renderReports()"></div>
+          <div class="filter-group"><label>Đến ngày</label><input type="date" class="form-control" id="rpt-to" style="width:150px" onchange="renderReports()"></div>
+          <div class="filter-group"><label>Lớp</label>
+            <select class="form-control" id="rpt-cls" style="width:160px" onchange="renderReports()">
+              <option value="">Tất cả lớp</option>
+            </select>
+          </div>
+          <div style="align-self:flex-end"><button class="btn btn-sm btn-primary" onclick="exportRpt()">📥 Xuất CSV</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-grid" id="rpt-stats"></div>
+    <div class="card">
+      <div class="card-header"><h3>Chi tiết từng học sinh</h3></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Học sinh</th><th>Lớp</th><th>Có mặt</th><th>Vắng</th><th>Trễ</th><th>Có phép</th><th>Tổng buổi</th><th>Tỷ lệ</th><th>Xếp loại</th></tr></thead>
+          <tbody id="rpt-tbody"></tbody>
+        </table>
+        <div id="rpt-empty" class="empty" style="display:none"><div class="ei">📊</div><h3>Không có dữ liệu trong khoảng này</h3></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- STUDENT MODAL -->
+<div class="modal-overlay" id="stu-modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="stu-modal-t">Thêm học sinh</h3><button class="modal-close" onclick="closeM('stu-modal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="sm-id">
+      <div class="g2">
+        <input type="hidden" id="sm-code">
+        <div class="form-group"><label>Lớp</label><input type="text" class="form-control" id="sm-cls" placeholder="VD: 10A1"></div>
+      </div>
+      <div class="g2">
+        <div class="form-group"><label>Họ *</label><input type="text" class="form-control" id="sm-last" placeholder="Nguyễn"></div>
+        <div class="form-group"><label>Tên *</label><input type="text" class="form-control" id="sm-first" placeholder="Văn A"></div>
+      </div>
+      <div class="form-group"><label>Email</label><input type="email" class="form-control" id="sm-email" placeholder="example@gmail.com"></div>
+      <div class="form-group"><label>Số điện thoại</label><input type="text" class="form-control" id="sm-phone" placeholder="09xxxxxxxx"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeM('stu-modal')">Hủy</button>
+      <button class="btn btn-primary" id="btn-save-stu" onclick="saveStu()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="modal-overlay" id="sync-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3>📁 Đồng bộ từ known_faces</h3><button class="modal-close" onclick="closeM('sync-modal')">✕</button></div>
+    <div class="modal-body">
+      <p style="color:var(--g600);font-size:13px;margin-bottom:14px">Tìm thấy các thư mục sau trong <strong>known_faces</strong>. Chọn học sinh muốn thêm vào danh sách:</p>
+      <div style="margin-bottom:12px;display:flex;gap:8px">
+        <button class="btn btn-sm btn-secondary" onclick="syncSelectAll(true)">Chọn tất cả</button>
+        <button class="btn btn-sm btn-secondary" onclick="syncSelectAll(false)">Bỏ chọn</button>
+        <span id="sync-count" style="font-size:12.5px;color:var(--g500);align-self:center"></span>
+      </div>
+      <div id="sync-list" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeM('sync-modal')">Hủy</button>
+      <button class="btn btn-primary" id="btn-sync-ok" onclick="confirmSync()">✅ Thêm vào danh sách</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="conf-modal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header"><h3>Xác nhận xóa</h3><button class="modal-close" onclick="closeM('conf-modal')">✕</button></div>
+    <div class="modal-body"><p id="conf-msg" style="color:var(--g600);line-height:1.6"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeM('conf-modal')">Hủy</button>
+      <button class="btn btn-danger" id="conf-ok">Xóa</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ── FIREBASE CONFIG ──────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyC0NtcZebqEj4YXpTeGlCooGlK2yyt2KzU",
+  authDomain:        "savedata-10c01.firebaseapp.com",
+  databaseURL:       "https://savedata-10c01-default-rtdb.firebaseio.com",
+  projectId:         "savedata-10c01",
+  storageBucket:     "savedata-10c01.firebasestorage.app",
+  messagingSenderId: "652773483666",
+  appId:             "1:652773483666:web:6b1e929f1f2fd6f32ab24b",
+  measurementId:     "G-BE34R15D5H"
+};
+// ─────────────────────────────────────────────────
+
+firebase.initializeApp(firebaseConfig);
+const rtdb = firebase.database();
+
+// ── LOCAL CACHE ───────────────────────────────────
+// /students/{id}        : { code, last, first, cls, email, phone }
+// /attendance/{date}    : { records: { sid: { st, note } } }
+let db = { students: [], attendance: [] };
+let currentPage = 'dashboard';
+let ready = { s: false, a: false };
+let appInited = false;
+let attData = {};
+
+// ── CONNECTION STATUS ─────────────────────────────
+rtdb.ref('.info/connected').on('value', snap => {
+  const on = snap.val() === true;
+  document.getElementById('conn-dot').classList.toggle('on', on);
+  document.getElementById('conn-txt').textContent = on ? 'Đã kết nối' : 'Mất kết nối';
+});
+
+// ── UTILS ─────────────────────────────────────────
+const todayStr  = () => new Date().toISOString().split('T')[0];
+const fmtDate   = s  => s ? s.split('-').reverse().join('/') : '';
+const stuName   = s  => `${s.last} ${s.first}`;
+const initials  = s  => s.first.charAt(0).toUpperCase();
+const AVC = ['#4f46e5','#7c3aed','#db2777','#dc2626','#d97706','#059669','#0891b2','#ea580c'];
+const avColor   = id => AVC[id.charCodeAt(id.length - 1) % AVC.length];
+const v         = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+
+function setBusy(id, busy) {
+  const el = document.getElementById(id); if (!el) return;
+  el.disabled = busy;
+}
+
+function stuRate(sid) {
+  let total = 0, hit = 0;
+  db.attendance.forEach(a => {
+    const r = a.records.find(x => x.sid === sid);
+    if (r) { total++; if (r.st === 'P' || r.st === 'L') hit++; }
+  });
+  return total === 0 ? null : Math.round(hit / total * 100);
+}
+
+function rateBar(r) {
+  if (r === null) return '<span style="color:var(--g400)">—</span>';
+  const c = r >= 80 ? 'pf-g' : r >= 60 ? 'pf-o' : 'pf-r';
+  return `<div style="display:flex;align-items:center;gap:6px"><div class="prog"><div class="prog-fill ${c}" style="width:${r}%"></div></div><span style="font-size:12px;font-weight:600">${r}%</span></div>`;
+}
+
+function uniqueClasses() {
+  return [...new Set(db.students.map(s => s.cls).filter(Boolean))].sort();
+}
+
+// ── TOAST ─────────────────────────────────────────
+function toast(msg, type = 's') {
+  const w = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${{ s: '✅', e: '❌', w: '⚠️' }[type] || '✅'}</span>${msg}`;
+  w.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+// ── MODAL ─────────────────────────────────────────
+const openM  = id => document.getElementById(id).classList.add('show');
+const closeM = id => document.getElementById(id).classList.remove('show');
+
+function confirm2(msg, cb) {
+  document.getElementById('conf-msg').textContent = msg;
+  document.getElementById('conf-ok').onclick = async () => { closeM('conf-modal'); await cb(); };
+  openM('conf-modal');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); })
+);
+
+// ── NAVIGATION ────────────────────────────────────
+const PAGE_TITLES = { dashboard: 'Trang chủ', students: 'Quản lý học sinh', attendance: 'Điểm danh', reports: 'Thống kê' };
+const NAV_ORDER   = ['dashboard', 'students', 'attendance', 'reports'];
+
+function nav(name) {
+  currentPage = name;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', NAV_ORDER[i] === name));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('page-title').textContent = PAGE_TITLES[name] || name;
+  refreshPage(true); // fromNav = true → sẽ gọi loadAttForm nếu vào trang điểm danh
+}
+
+function refreshPage(fromNav = false) {
+  if (!appInited) return;
+  if (currentPage === 'dashboard')  renderDash();
+  if (currentPage === 'students')   { fillClsFilters(); renderStudents(); }
+  if (currentPage === 'attendance') {
+    fillClsFilters();
+    renderHist();
+    // Chỉ auto-load form khi người dùng mới vào trang, không reset khi Firebase listener fire
+    if (fromNav) loadAttForm();
+  }
+  if (currentPage === 'reports')    { fillClsFilters(); renderReports(); }
+}
+
+// ── FIREBASE LISTENERS ────────────────────────────
+function setupListeners() {
+  rtdb.ref('students').on('value', snap => {
+    db.students = Object.entries(snap.val() || {}).map(([id, d]) => ({ id, ...d }));
+    ready.s = true; checkReady(); refreshPage();
+  }, fbErr);
+
+  rtdb.ref('attendance').on('value', snap => {
+    const val = snap.val() || {};
+    db.attendance = Object.entries(val).map(([date, d]) => ({
+      date,
+      records: Object.entries(d.records || {}).map(([sid, r]) => ({ sid, st: r.st || 'P', note: r.note || '' }))
+    }));
+    ready.a = true; checkReady(); refreshPage();
+  }, fbErr);
+}
+
+function fbErr(e) { toast('Lỗi Firebase: ' + e.message, 'e'); }
+
+function checkReady() {
+  if (appInited || !ready.s || !ready.a) return;
+  appInited = true;
+  document.getElementById('fb-overlay').style.display = 'none';
+  if (db.students.length === 0) seedData();
+  setDefaults();
+  fillClsFilters();
+  renderDash();
+}
+
+// ── SEED DATA ─────────────────────────────────────
+async function seedData() {
+  try {
+    const updates = {};
+    const ids = Array.from({ length: 5 }, () => rtdb.ref('students').push().key);
+    const sample = [
+      { code:'HS001', last:'Nguyễn', first:'Văn Hùng',  cls:'10A1', email:'hung@example.com',  phone:'0901111111' },
+      { code:'HS002', last:'Trần',   first:'Thị Lan',   cls:'10A1', email:'lan@example.com',   phone:'0902222222' },
+      { code:'HS003', last:'Lê',     first:'Văn Nam',   cls:'10A1', email:'nam@example.com',   phone:'0903333333' },
+      { code:'HS004', last:'Phạm',   first:'Thị Hoa',   cls:'10A2', email:'hoa@example.com',   phone:'0904444444' },
+      { code:'HS005', last:'Hoàng',  first:'Minh Tuấn', cls:'10A2', email:'tuan@example.com',  phone:'0905555555' },
+    ];
+    ids.forEach((id, i) => { updates[`students/${id}`] = sample[i]; });
+    const today = todayStr();
+    updates[`attendance/${today}/records/${ids[0]}`] = { st: 'P', note: '' };
+    updates[`attendance/${today}/records/${ids[1]}`] = { st: 'A', note: 'Ốm' };
+    updates[`attendance/${today}/records/${ids[2]}`] = { st: 'L', note: 'Kẹt xe' };
+    await rtdb.ref().update(updates);
+  } catch (e) { console.error('Seed error:', e); }
+}
+
+// ── CLASS FILTER SELECTS ──────────────────────────
+function fillClsFilters() {
+  const classes = uniqueClasses();
+  const ids = ['stu-cls-filter', 'att-cls-filter', 'hist-cls-filter', 'rpt-cls'];
+  ids.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    const cur = el.value;
+    el.innerHTML = '<option value="">Tất cả lớp</option>';
+    classes.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = c; el.appendChild(o);
+    });
+    if (classes.includes(cur)) el.value = cur;
+  });
+}
+
+// ── STUDENTS ──────────────────────────────────────
+function openStuModal(id = null) {
+  if (id) {
+    const s = db.students.find(x => x.id === id);
+    document.getElementById('stu-modal-t').textContent = 'Sửa học sinh';
+    document.getElementById('sm-id').value    = s.id;
+    document.getElementById('sm-code').value  = s.code;
+    document.getElementById('sm-last').value  = s.last;
+    document.getElementById('sm-first').value = s.first;
+    document.getElementById('sm-cls').value   = s.cls || '';
+    document.getElementById('sm-email').value = s.email || '';
+    document.getElementById('sm-phone').value = s.phone || '';
+  } else {
+    document.getElementById('stu-modal-t').textContent = 'Thêm học sinh';
+    ['sm-id','sm-code','sm-last','sm-first','sm-cls','sm-email','sm-phone'].forEach(x => document.getElementById(x).value = '');
+  }
+  openM('stu-modal');
+}
+
+async function saveStu() {
+  const last = v('sm-last'), first = v('sm-first');
+  if (!last || !first) { toast('Điền đầy đủ thông tin bắt buộc!', 'e'); return; }
+  const id   = v('sm-id');
+  const existing = id ? db.students.find(x => x.id === id) : null;
+  const code = existing?.code || v('sm-code') || ('HS' + String(db.students.length + 1).padStart(3, '0'));
+  const data = { code, last, first, cls: v('sm-cls'), email: v('sm-email'), phone: v('sm-phone') };
+  setBusy('btn-save-stu', true);
+  try {
+    if (id) {
+      await rtdb.ref(`students/${id}`).update(data);
+      toast('Đã cập nhật học sinh!');
+    } else {
+      await rtdb.ref('students').push(data);
+      toast('Đã thêm học sinh mới!');
+    }
+    closeM('stu-modal');
+  } catch (e) { toast('Lỗi: ' + e.message, 'e'); }
+  finally { setBusy('btn-save-stu', false); }
+}
+
+function renderStudents() {
+  const search = (v('stu-search') || '').toLowerCase();
+  const cf     = v('stu-cls-filter') || '';
+  const list   = db.students.filter(s => {
+    const nm = stuName(s).toLowerCase();
+    return (!search || nm.includes(search) || s.code.toLowerCase().includes(search))
+        && (!cf || s.cls === cf);
+  });
+  const tbody = document.getElementById('stu-tbody');
+  const empty = document.getElementById('stu-empty');
+  if (!list.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = list.map((s, i) => `<tr>
+    <td>${i + 1}</td>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div class="av" style="width:30px;height:30px;font-size:12px;background:${avColor(s.id)}">${initials(s)}</div>
+      <span style="font-weight:500">${stuName(s)}</span>
+    </div></td>
+    <td>${s.cls ? `<span class="badge b-purple">${s.cls}</span>` : '—'}</td>
+    <td style="color:var(--g500)">${s.email || '—'}</td>
+    <td style="color:var(--g500)">${s.phone || '—'}</td>
+    <td>${rateBar(stuRate(s.id))}</td>
+    <td><div class="act">
+      <button class="ibtn ibtn-e" onclick="openStuModal('${s.id}')" title="Sửa">✏️</button>
+      <button class="ibtn ibtn-d" onclick="delStu('${s.id}')" title="Xóa">🗑️</button>
+    </div></td>
+  </tr>`).join('');
+}
+
+async function delStu(id) {
+  const s = db.students.find(x => x.id === id);
+  confirm2(`Xóa học sinh "${stuName(s)}"? Dữ liệu điểm danh liên quan cũng sẽ bị xóa.`, async () => {
+    try {
+      const updates = { [`students/${id}`]: null };
+      db.attendance.forEach(a => {
+        if (a.records.some(r => r.sid === id))
+          updates[`attendance/${a.date}/records/${id}`] = null;
+      });
+      await rtdb.ref().update(updates);
+      toast('Đã xóa học sinh!');
+    } catch (e) { toast('Lỗi: ' + e.message, 'e'); }
+  });
+}
+
+// ── ATTENDANCE ────────────────────────────────────
+function loadAttForm() {
+  const date = v('att-date');
+  const clsf = v('att-cls-filter');
+  const card = document.getElementById('att-card');
+  const ph   = document.getElementById('att-ph');
+
+  if (!date) { card.style.display = 'none'; ph.style.display = 'block'; return; }
+  card.style.display = 'block'; ph.style.display = 'none';
+
+  const stus = db.students.filter(s => !clsf || s.cls === clsf);
+  document.getElementById('att-title').textContent = `Điểm danh — ${fmtDate(date)}${clsf ? ' — ' + clsf : ''}`;
+
+  const existing = db.attendance.find(a => a.date === date);
+  attData = {};
+  if (existing) existing.records.forEach(r => { attData[r.sid] = { st: r.st, note: r.note || '' }; });
+
+  const form = document.getElementById('att-form');
+  if (!stus.length) {
+    form.innerHTML = '<div class="empty"><div class="ei">👥</div><h3>Không có học sinh nào</h3></div>';
+    updateSum(); return;
+  }
+
+  form.innerHTML = stus.map(s => {
+    if (!attData[s.id]) attData[s.id] = { st: 'P', note: '' };
+    const d = attData[s.id];
+    return `<div class="att-row" id="ar-${s.id}">
+      <div class="av" style="width:30px;height:30px;font-size:11px;background:${avColor(s.id)}">${initials(s)}</div>
+      <div style="flex:1">
+        <div class="sname">${stuName(s)}</div>
+        <div class="scode">${s.cls || ''}</div>
+      </div>
+      <div class="sbns">
+        ${['P','A','L','E'].map(st => `<button class="sbtn ${st}${d.st === st ? ' sel' : ''}" onclick="setSt('${s.id}','${st}')">${st}</button>`).join('')}
+      </div>
+      <input type="text" class="note-inp" placeholder="Ghi chú..." value="${d.note}" oninput="setNote('${s.id}',this.value)">
+    </div>`;
+  }).join('');
+  updateSum();
+}
+
+function setNote(sid, note) {
+  if (!attData[sid]) attData[sid] = { st: 'P', note: '' };
+  attData[sid].note = note;
+}
+
+function setSt(sid, st) {
+  if (!attData[sid]) attData[sid] = { st: 'P', note: '' };
+  attData[sid].st = st;
+  const row = document.getElementById('ar-' + sid);
+  if (row) row.querySelectorAll('.sbtn').forEach(b => b.classList.toggle('sel', b.classList.contains(st)));
+  updateSum();
+}
+
+function markAll(st) {
+  if (!v('att-date')) return;
+  const clsf = v('att-cls-filter');
+  db.students.filter(s => !clsf || s.cls === clsf).forEach(s => setSt(s.id, st));
+}
+
+function updateSum() {
+  const c = { P: 0, A: 0, L: 0, E: 0 };
+  Object.values(attData).forEach(d => { if (c[d.st] !== undefined) c[d.st]++; });
+  const total = c.P + c.A + c.L + c.E;
+  const rate  = total ? Math.round((c.P + c.L) / total * 100) : 0;
+  document.getElementById('att-sum').innerHTML = `
+    <div class="sum-item"><div class="sum-dot" style="background:var(--success)"></div><strong>${c.P}</strong>&nbsp;Có mặt</div>
+    <div class="sum-item"><div class="sum-dot" style="background:var(--danger)"></div><strong>${c.A}</strong>&nbsp;Vắng</div>
+    <div class="sum-item"><div class="sum-dot" style="background:var(--warning)"></div><strong>${c.L}</strong>&nbsp;Trễ</div>
+    <div class="sum-item"><div class="sum-dot" style="background:var(--info)"></div><strong>${c.E}</strong>&nbsp;Có phép</div>
+    <div class="sum-item" style="margin-left:auto;font-weight:600"><span style="font-size:15px">${rate}%</span>&nbsp;tỷ lệ có mặt</div>`;
+}
+
+async function saveAtt() {
+  const date = v('att-date');
+  if (!date) { toast('Chọn ngày điểm danh!', 'e'); return; }
+
+  const keys = Object.keys(attData);
+  if (keys.length === 0) {
+    toast('Chưa có học sinh nào trong danh sách!', 'w');
+    return;
+  }
+
+  setBusy('btn-save-att', true);
+  try {
+    console.log('Saving attData:', JSON.stringify(attData));
+    await rtdb.ref(`attendance/${date}/records`).set(attData);
+    toast(`Đã lưu điểm danh ${keys.length} học sinh!`);
+  } catch (e) {
+    console.error('Save error:', e);
+    toast('Lỗi: ' + e.message, 'e');
+  }
+  finally { setBusy('btn-save-att', false); }
+}
+
+function exportAtt() {
+  const date = v('att-date'); if (!date) return;
+  const clsf = v('att-cls-filter');
+  const stus = db.students.filter(s => !clsf || s.cls === clsf);
+  const lbl  = { P: 'Có mặt', A: 'Vắng', L: 'Đi trễ', E: 'Có phép' };
+  let csv    = 'Mã HS,Họ và tên,Lớp,Trạng thái,Ghi chú\n';
+  stus.forEach(s => {
+    const d = attData[s.id] || {};
+    csv += `${s.code},"${stuName(s)}",${s.cls || ''},${lbl[d.st] || ''},"${d.note || ''}"\n`;
+  });
+  dlCSV(csv, `diemdanh_${date}.csv`);
+}
+
+function renderHist() {
+  const clsf = v('hist-cls-filter') || '';
+  const list = [...db.attendance].sort((a, b) => b.date.localeCompare(a.date));
+
+  const tbody = document.getElementById('hist-tbody');
+  const empty = document.getElementById('hist-empty');
+
+  // Lọc theo lớp: chỉ giữ buổi có ít nhất 1 học sinh thuộc lớp đó
+  const filtered = clsf
+    ? list.filter(a => a.records.some(r => { const s = db.students.find(x => x.id === r.sid); return s && s.cls === clsf; }))
+    : list;
+
+  if (!filtered.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = filtered.map(a => {
+    const relRecs = clsf
+      ? a.records.filter(r => { const s = db.students.find(x => x.id === r.sid); return s && s.cls === clsf; })
+      : a.records;
+    const c = { P: 0, A: 0, L: 0, E: 0 };
+    relRecs.forEach(r => { if (c[r.st] !== undefined) c[r.st]++; });
+    const tot  = relRecs.length;
+    const rate = tot ? Math.round((c.P + c.L) / tot * 100) : 0;
+    const pc   = rate >= 80 ? 'pf-g' : rate >= 60 ? 'pf-o' : 'pf-r';
+    return `<tr>
+      <td><strong>${fmtDate(a.date)}</strong></td>
+      <td>${tot}</td>
+      <td><span class="badge b-success">${c.P}</span></td>
+      <td><span class="badge b-danger">${c.A}</span></td>
+      <td><span class="badge b-warning">${c.L}</span></td>
+      <td><span class="badge b-info">${c.E}</span></td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div class="prog"><div class="prog-fill ${pc}" style="width:${rate}%"></div></div><span style="font-size:12px">${rate}%</span></div></td>
+      <td><div class="act">
+        <button class="ibtn ibtn-e" onclick="loadHistRec('${a.date}')" title="Xem/Sửa">✏️</button>
+        <button class="ibtn ibtn-d" onclick="delAtt('${a.date}')" title="Xóa">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function loadHistRec(date) {
+  nav('attendance');
+  setTimeout(() => {
+    document.getElementById('att-date').value = date;
+    loadAttForm();
+    window.scrollTo(0, 0);
+  }, 50);
+}
+
+async function delAtt(date) {
+  confirm2(`Xóa toàn bộ điểm danh ngày ${fmtDate(date)}?`, async () => {
+    try { await rtdb.ref(`attendance/${date}`).remove(); toast('Đã xóa!'); }
+    catch (e) { toast('Lỗi: ' + e.message, 'e'); }
+  });
+}
+
+// ── REPORTS ───────────────────────────────────────
+function renderReports() {
+  const from = v('rpt-from'), to = v('rpt-to'), clsf = v('rpt-cls') || '';
+
+  const recs = db.attendance.filter(a => (!from || a.date >= from) && (!to || a.date <= to));
+
+  // Đếm tổng (lọc theo lớp nếu có)
+  let totP = 0, totA = 0, totL = 0, totE = 0;
+  recs.forEach(a => {
+    const filtered = clsf
+      ? a.records.filter(r => { const s = db.students.find(x => x.id === r.sid); return s && s.cls === clsf; })
+      : a.records;
+    filtered.forEach(r => {
+      if (r.st === 'P') totP++; else if (r.st === 'A') totA++;
+      else if (r.st === 'L') totL++; else if (r.st === 'E') totE++;
+    });
+  });
+  const totAll = totP + totA + totL + totE;
+  const ovRate = totAll ? Math.round((totP + totL) / totAll * 100) : 0;
+
+  document.getElementById('rpt-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon si-blue">📅</div><div class="stat-info"><h3>${recs.length}</h3><p>Buổi điểm danh</p></div></div>
+    <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-info"><h3>${totP}</h3><p>Lượt có mặt</p></div></div>
+    <div class="stat-card"><div class="stat-icon si-red">❌</div><div class="stat-info"><h3>${totA}</h3><p>Lượt vắng mặt</p></div></div>
+    <div class="stat-card"><div class="stat-icon si-orange">📈</div><div class="stat-info"><h3>${ovRate}%</h3><p>Tỷ lệ chung</p></div></div>`;
+
+  // Thống kê từng học sinh
+  const map = {};
+  recs.forEach(a => {
+    const filtered = clsf
+      ? a.records.filter(r => { const s = db.students.find(x => x.id === r.sid); return s && s.cls === clsf; })
+      : a.records;
+    filtered.forEach(r => {
+      if (!map[r.sid]) map[r.sid] = { P: 0, A: 0, L: 0, E: 0 };
+      if (map[r.sid][r.st] !== undefined) map[r.sid][r.st]++;
+    });
+  });
+
+  const rows = Object.entries(map).map(([sid, s]) => {
+    const stu = db.students.find(x => x.id === sid); if (!stu) return null;
+    const tot  = s.P + s.A + s.L + s.E;
+    const rate = tot ? Math.round((s.P + s.L) / tot * 100) : 0;
+    const grade = rate >= 90 ? '<span class="badge b-success">Xuất sắc</span>'
+                : rate >= 80 ? '<span class="badge b-info">Tốt</span>'
+                : rate >= 70 ? '<span class="badge b-warning">Khá</span>'
+                :              '<span class="badge b-danger">Cần cải thiện</span>';
+    return { stu, s, tot, rate, grade };
+  }).filter(Boolean).sort((a, b) => b.rate - a.rate);
+
+  const tbody = document.getElementById('rpt-tbody');
+  const empty = document.getElementById('rpt-empty');
+  if (!rows.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = rows.map(({ stu, s, tot, rate, grade }) => `<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div class="av" style="width:28px;height:28px;font-size:10px;background:${avColor(stu.id)}">${initials(stu)}</div>
+      <div><div style="font-weight:500">${stuName(stu)}</div></div>
+    </div></td>
+    <td>${stu.cls ? `<span class="badge b-purple">${stu.cls}</span>` : '—'}</td>
+    <td><span style="color:var(--success);font-weight:600">${s.P}</span></td>
+    <td><span style="color:var(--danger);font-weight:600">${s.A}</span></td>
+    <td><span style="color:var(--warning);font-weight:600">${s.L}</span></td>
+    <td><span style="color:var(--info);font-weight:600">${s.E}</span></td>
+    <td>${tot}</td>
+    <td>${rateBar(rate)}</td>
+    <td>${grade}</td>
+  </tr>`).join('');
+}
+
+function exportRpt() {
+  const from = v('rpt-from'), to = v('rpt-to'), clsf = v('rpt-cls') || '';
+  const recs = db.attendance.filter(a => (!from || a.date >= from) && (!to || a.date <= to));
+  const map  = {};
+  recs.forEach(a => {
+    const filtered = clsf
+      ? a.records.filter(r => { const s = db.students.find(x => x.id === r.sid); return s && s.cls === clsf; })
+      : a.records;
+    filtered.forEach(r => {
+      if (!map[r.sid]) map[r.sid] = { P: 0, A: 0, L: 0, E: 0 };
+      if (map[r.sid][r.st] !== undefined) map[r.sid][r.st]++;
+    });
+  });
+  let csv = 'Mã HS,Họ và tên,Lớp,Có mặt,Vắng,Trễ,Có phép,Tổng,Tỷ lệ\n';
+  Object.entries(map).forEach(([sid, s]) => {
+    const stu = db.students.find(x => x.id === sid); if (!stu) return;
+    const tot  = s.P + s.A + s.L + s.E;
+    const rate = tot ? Math.round((s.P + s.L) / tot * 100) : 0;
+    csv += `${stu.code},"${stuName(stu)}",${stu.cls || ''},${s.P},${s.A},${s.L},${s.E},${tot},${rate}%\n`;
+  });
+  dlCSV(csv, `thongke_${from || 'tatca'}_${to || 'tatca'}.csv`);
+}
+
+// ── DASHBOARD ─────────────────────────────────────
+function renderDash() {
+  const today = todayStr();
+  document.getElementById('s-total').textContent = db.students.length;
+
+  const todayAtt = db.attendance.find(a => a.date === today);
+  let P = 0, A = 0, L = 0;
+  if (todayAtt) todayAtt.records.forEach(r => { if (r.st==='P') P++; else if (r.st==='A') A++; else if (r.st==='L') L++; });
+  const tot = P + A + L;
+  document.getElementById('s-present').textContent = P;
+  document.getElementById('s-absent').textContent  = A;
+  document.getElementById('s-rate').textContent    = tot ? Math.round((P + L) / tot * 100) + '%' : '—';
+
+  // Recent list
+  const recent = [...db.attendance].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const rl     = document.getElementById('dash-recent');
+  if (!recent.length) {
+    rl.innerHTML = '<div class="empty" style="padding:28px"><div class="ei">📋</div><h3>Chưa có dữ liệu</h3></div>';
+  } else {
+    rl.innerHTML = recent.map(a => {
+      let p = 0, ab = 0;
+      a.records.forEach(r => { if (r.st==='P') p++; else if (r.st==='A') ab++; });
+      return `<div class="rc-item">
+        <div style="width:36px;height:36px;background:var(--primary-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px">📅</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:500">${fmtDate(a.date)}</div>
+          <div style="font-size:11px;color:var(--g400)">${a.records.length} học sinh</div></div>
+        <div style="display:flex;gap:4px">
+          <span class="badge b-success">${p} mặt</span>
+          ${ab ? `<span class="badge b-danger">${ab} vắng</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // 7-day chart
+  const DN   = ['CN','T2','T3','T4','T5','T6','T7'];
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6 - i));
+    return { date: d.toISOString().split('T')[0], dn: DN[d.getDay()] };
+  });
+  const maxV = Math.max(...days.map(d => { const a = db.attendance.find(x => x.date === d.date); return a ? a.records.length : 0; }), 1);
+  document.getElementById('dash-chart').innerHTML = days.map(d => {
+    const a = db.attendance.find(x => x.date === d.date);
+    let P = 0, A = 0, L = 0;
+    if (a) a.records.forEach(r => { if (r.st==='P') P++; else if (r.st==='A') A++; else if (r.st==='L') L++; });
+    const tot = P + A + L;
+    const ph  = tot ? Math.round(P / maxV * 90) : 0;
+    const lh  = tot ? Math.round(L / maxV * 90) : 0;
+    const ah  = tot ? Math.round(A / maxV * 90) : 0;
+    return `<div class="c-col">
+      <div class="c-val">${tot || ''}</div>
+      <div class="c-bars">
+        <div class="c-bar" style="height:${ph}%;background:var(--success)"></div>
+        <div class="c-bar" style="height:${lh}%;background:var(--warning)"></div>
+        <div class="c-bar" style="height:${ah}%;background:var(--danger)"></div>
+      </div>
+      <div class="c-lbl">${d.dn}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── CSV EXPORT ────────────────────────────────────
+function dlCSV(csv, fname) {
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a'); a.href = url; a.download = fname; a.click();
+  URL.revokeObjectURL(url);
+  toast('Đã xuất file CSV!');
+}
+
+// ── SYNC FROM known_faces ─────────────────────────
+let syncCandidates = []; // [{name, isNew}]
+
+async function syncKnownFaces() {
+  if (!('showDirectoryPicker' in window)) {
+    toast('Trình duyệt không hỗ trợ! Dùng Chrome hoặc Edge.', 'e'); return;
+  }
+  try {
+    // Người dùng chọn thư mục known_faces
+    const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+
+    // Đọc tất cả thư mục con
+    const folderNames = [];
+    for await (const [name, handle] of dirHandle.entries()) {
+      if (handle.kind === 'directory') folderNames.push(name.trim());
+    }
+
+    if (!folderNames.length) { toast('Không tìm thấy thư mục con nào!', 'w'); return; }
+
+    // So sánh với danh sách hiện tại (theo tên đầy đủ)
+    const existingNames = new Set(db.students.map(s => stuName(s)));
+
+    syncCandidates = folderNames.sort().map(name => ({
+      name,
+      isNew: !existingNames.has(name)
+    }));
+
+    // Hiển thị modal xác nhận
+    renderSyncList();
+    openM('sync-modal');
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('Lỗi: ' + e.message, 'e');
+  }
+}
+
+function renderSyncList() {
+  const list = document.getElementById('sync-list');
+  const newCount = syncCandidates.filter(c => c.isNew).length;
+  document.getElementById('sync-count').textContent =
+    `${newCount} mới / ${syncCandidates.length - newCount} đã có`;
+
+  list.innerHTML = syncCandidates.map((c, i) => `
+    <label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;
+      background:${c.isNew ? 'var(--g50)' : '#f0fdf4'};border:1.5px solid ${c.isNew ? 'var(--g200)' : '#bbf7d0'};cursor:pointer">
+      <input type="checkbox" data-i="${i}" ${c.isNew ? 'checked' : 'disabled checked'}
+        onchange="updateSyncCount()" style="width:15px;height:15px;accent-color:var(--primary)">
+      <span style="flex:1;font-size:13.5px;font-weight:500">${c.name}</span>
+      ${c.isNew
+        ? '<span style="font-size:11px;background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:20px;font-weight:500">Mới</span>'
+        : '<span style="font-size:11px;background:#dcfce7;color:#166534;padding:2px 8px;border-radius:20px;font-weight:500">Đã có</span>'}
+    </label>`).join('');
+
+  updateSyncCount();
+}
+
+function syncSelectAll(val) {
+  document.querySelectorAll('#sync-list input[type=checkbox]:not(:disabled)').forEach(cb => cb.checked = val);
+  updateSyncCount();
+}
+
+function updateSyncCount() {
+  const checked = document.querySelectorAll('#sync-list input[type=checkbox]:not(:disabled):checked').length;
+  const total   = document.querySelectorAll('#sync-list input[type=checkbox]:not(:disabled)').length;
+  document.getElementById('sync-count').textContent =
+    `Đã chọn ${checked}/${total} học sinh mới`;
+  document.getElementById('btn-sync-ok').disabled = checked === 0;
+}
+
+async function confirmSync() {
+  const toAdd = [];
+  document.querySelectorAll('#sync-list input[type=checkbox]:not(:disabled):checked').forEach(cb => {
+    const i = parseInt(cb.dataset.i);
+    toAdd.push(syncCandidates[i].name);
+  });
+
+  if (!toAdd.length) return;
+
+  setBusy('btn-sync-ok', true);
+  try {
+    const updates = {};
+    // Tạo mã tự động tiếp theo
+    let nextNum = db.students.length + 1;
+
+    toAdd.forEach(name => {
+      const key = rtdb.ref('students').push().key;
+      // Tách tên: tiếng Việt → họ là từ đầu, tên là từ cuối, đệm ở giữa
+      const parts = name.split(/[\s_]+/).filter(Boolean);
+      const first = parts.length > 1 ? parts[parts.length - 1] : name;
+      const last  = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
+      const code  = 'HS' + String(nextNum++).padStart(3, '0');
+      updates[`students/${key}`] = { code, last, first, cls: '', email: '', phone: '' };
+    });
+
+    await rtdb.ref().update(updates);
+    closeM('sync-modal');
+    toast(`Đã thêm ${toAdd.length} học sinh từ known_faces!`);
+  } catch (e) { toast('Lỗi: ' + e.message, 'e'); }
+  finally { setBusy('btn-sync-ok', false); }
+}
+
+// ── INIT ──────────────────────────────────────────
+function setDefaults() {
+  const today = todayStr();
+  const el    = document.getElementById('att-date'); if (el) el.value = today;
+  const f     = document.getElementById('rpt-from');
+  const t     = document.getElementById('rpt-to');
+  if (f && t) {
+    const from = new Date(); from.setDate(from.getDate() - 30);
+    f.value = from.toISOString().split('T')[0]; t.value = today;
+  }
+  document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('vi-VN', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+}
+
+// Expose functions to global scope (needed for onclick in HTML)
+Object.assign(window, {
+  nav, openM, closeM, toast,
+  openStuModal, saveStu, delStu, renderStudents,
+  loadAttForm, markAll, setSt, setNote, saveAtt, exportAtt,
+  renderHist, loadHistRec, delAtt,
+  renderReports, exportRpt,
+  syncKnownFaces, syncSelectAll, updateSyncCount, confirmSync
+});
+
+setupListeners();
+</script>
+</body>
+</html>
